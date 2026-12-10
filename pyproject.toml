@@ -1,11 +1,11 @@
 [project]
-name = "fear-module-template"
-version = "0.1.0"
-description = "Add your description here"
+name = "translation"
+version = "1.0.0"
+description = "Translates audio/video messages"
 readme = "README.md"
 authors = [{ name = "Keva1z", email = "Keva1z@yandex.ru" }]
 requires-python = ">=3.14"
 dependencies = ["fearmodule"]
 
 [tool.uv.sources]
-fearmodule = { git = "https://github.com/Fear-Selfbot/fearModule.git", rev = "v0.4.2" }
+fearmodule = { git = "https://github.com/Fear-Selfbot/fearModule.git", rev = "v0.4.3" }

@@ -12,20 +12,9 @@ wheels = [
 ]
 
 [[package]]
-name = "fear-module-template"
-version = "0.1.0"
-source = { virtual = "." }
-dependencies = [
-    { name = "fearmodule" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "fearmodule", git = "https://github.com/Fear-Selfbot/fearModule.git?rev=v0.4.2" }]
-
-[[package]]
 name = "fearmodule"
-version = "0.4.2"
-source = { git = "https://github.com/Fear-Selfbot/fearModule.git?rev=v0.4.2#6faa0611646f180314eabee64b4805308f2ce573" }
+version = "0.4.3"
+source = { git = "https://github.com/Fear-Selfbot/fearModule.git?rev=v0.4.3#45d783b6021cfd76ab44b4d376299d6f0195ce6c" }
 dependencies = [
     { name = "kurigram", extra = ["fast"] },
     { name = "pydantic" },
@@ -175,6 +164,17 @@ sdist = { url = "https://files.pythonhosted.org/packages/95/c6/4036f0b1bbcbd2bb8
 wheels = [
     { url = "https://files.pythonhosted.org/packages/74/8a/992a5afb92ceec69d29b6b04016e5cad1b119cbe9284b2ffbf42cd4a748d/python_socks-3.2.2-py3-none-any.whl", hash = "sha256:e0d464617bc24fb9511cf668ce67ea87efdcfec19d60ac149ad301065058f443", size = 49613, upload-time = "2026-11-18T14:27:06.069Z" },
 ]
+
+[[package]]
+name = "translation"
+version = "1.0.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "fearmodule" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "fearmodule", git = "https://github.com/Fear-Selfbot/fearModule.git?rev=v0.4.3" }]
 
 [[package]]
 name = "typing-extensions"

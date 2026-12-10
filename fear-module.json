@@ -1,9 +1,9 @@
 {
-  "id": "my-module",
-  "name": "My Module",
+  "id": "translation",
+  "name": "Translation",
   "version": "1.0.0",
-  "author": "Your Name",
-  "description": "A short description of your module.",
+  "author": "Keva1z",
+  "description": "Translates audio/video messages.",
   "entrypoint": "main.py",
   "min_fear_version": "1.0.0",
   "license": "MIT",
