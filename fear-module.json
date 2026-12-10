@@ -1,0 +1,11 @@
+{
+  "id": "my-module",
+  "name": "My Module",
+  "version": "1.0.0",
+  "author": "Your Name",
+  "description": "A short description of your module.",
+  "entrypoint": "main.py",
+  "min_fear_version": "1.0.0",
+  "license": "MIT",
+  "keywords": []
+}
