@@ -1,6 +1,6 @@
 [project]
 name = "translation"
-version = "1.0.0"
+version = "1.0.1"
 description = "Translates audio/video messages"
 readme = "README.md"
 authors = [{ name = "Keva1z", email = "Keva1z@yandex.ru" }]

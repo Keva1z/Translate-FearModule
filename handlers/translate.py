@@ -1,7 +1,7 @@
 import asyncio
 
 from fearModule import ClientType, Command, Module
-from pyrogram import Client, filters
+from pyrogram import Client, filters, raw
 from pyrogram.enums import ParseMode
 from pyrogram.handlers import EditedMessageHandler, MessageHandler
 from pyrogram.types import Message
@@ -16,6 +16,12 @@ def _format_translation(text: str, *, title: bool = False) -> str:
     prefix = "**Автоперевод:\n" if title else ""
     return f"{prefix}> {text}"
 
+async def mark_media_read(client: Client, message: Message) -> None:
+    await client.invoke(
+        raw.functions.messages.ReadMessageContents(
+            id=[message.id],
+        )
+    )
 
 async def wait_message_edited(
     chat_id: int,
@@ -142,6 +148,9 @@ async def translate_handler(client: Client, message: Message) -> None:
         return
 
     reply = message.reply_to_message
+
+    if reply.voice or reply.video_note:
+        await mark_media_read(client, reply)
 
     if reply.voice:
         if not reply.from_user:
