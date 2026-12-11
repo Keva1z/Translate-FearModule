@@ -132,7 +132,7 @@ def validate_dependencies() -> None:
 
     print("Checking uv.lock...")
     lock_result = subprocess.run(
-        [uv, "lock", "--check", "--project", str(ROOT)],
+        [uv, "lock", "--check", "--quiet", "--project", str(ROOT)],
         cwd=ROOT,
         check=False,
     )
@@ -145,11 +145,13 @@ def validate_dependencies() -> None:
     with tempfile.TemporaryDirectory(prefix="fear-module-build-") as temp_dir:
         env = os.environ.copy()
         env["UV_PROJECT_ENVIRONMENT"] = str(Path(temp_dir) / ".venv")
+        env.pop("VIRTUAL_ENV", None)
 
         sync_result = subprocess.run(
             [
                 uv,
                 "sync",
+                "--quiet",
                 "--locked",
                 "--no-dev",
                 "--no-install-project",

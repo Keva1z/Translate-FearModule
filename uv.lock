@@ -13,8 +13,8 @@ wheels = [
 
 [[package]]
 name = "fearmodule"
-version = "0.4.3"
-source = { git = "https://github.com/Fear-Selfbot/fearModule.git?rev=v0.4.3#45d783b6021cfd76ab44b4d376299d6f0195ce6c" }
+version = "0.4.4"
+source = { git = "https://github.com/Fear-Selfbot/fearModule.git?rev=v0.4.4#2bac2c67e3c9c70d73832f31aa61eadf09abb6ab" }
 dependencies = [
     { name = "kurigram", extra = ["fast"] },
     { name = "pydantic" },
@@ -168,13 +168,13 @@ wheels = [
 [[package]]
 name = "translation"
 version = "1.0.1"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "fearmodule" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "fearmodule", git = "https://github.com/Fear-Selfbot/fearModule.git?rev=v0.4.3" }]
+requires-dist = [{ name = "fearmodule", git = "https://github.com/Fear-Selfbot/fearModule.git?rev=v0.4.4" }]
 
 [[package]]
 name = "typing-extensions"
