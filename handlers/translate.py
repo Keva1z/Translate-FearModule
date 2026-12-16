@@ -1,4 +1,5 @@
 import asyncio
+import logging
 
 from fearModule import ClientType, Command, Module
 from pyrogram import Client, filters, raw
@@ -7,6 +8,8 @@ from pyrogram.errors import PeerIdInvalid
 from pyrogram.errors.rpc_error import RPCError
 from pyrogram.handlers import EditedMessageHandler, MessageHandler
 from pyrogram.types import Message
+
+logger = logging.getLogger(__name__)
 
 TRANSLATE_BOT = "@smartspeech_sber_bot"
 AUTOTRANSLATE: bool = True
@@ -50,18 +53,35 @@ async def wait_message_edited(
     EDIT_WAIT_LIST[key] = event
 
     try:
+        latest_message = await client.get_messages(chat_id, message.id)
+        if latest_message and latest_message.text != message.text:
+            logger.debug("Translation response was edited before waiter registration")
+            return latest_message
+
         await asyncio.wait_for(event.wait(), timeout=timeout)
         return await client.get_messages(chat_id, message.id)
     except TimeoutError:
+        logger.warning(
+            "Timed out waiting for translation message edit: chat_id=%s message_id=%s",
+            chat_id,
+            message.id,
+        )
         return None
     finally:
         EDIT_WAIT_LIST.pop(key, None)
 
 
 async def _edit_handler(client: Client, message: Message) -> None:
-    event = EDIT_WAIT_LIST.get((message.chat.id, message.id)) if message.chat else None
+    if not message.chat:
+        return
 
+    event = EDIT_WAIT_LIST.get((message.chat.id, message.id))
     if event:
+        logger.debug(
+            "Received translation edit: chat_id=%s message_id=%s",
+            message.chat.id,
+            message.id,
+        )
         event.set()
 
 
@@ -83,20 +103,42 @@ async def _send_translation(
     wait_message: Message | None = None
     try:
         async with TRANSLATION_LOCK:
+            logger.info(
+                "Starting %s translation: chat_id=%s message_id=%s",
+                "voice" if is_voice else "video note",
+                message.chat.id,
+                message.id,
+            )
+            translation_bot = await client.get_users(TRANSLATE_BOT)
+            bot_id = translation_bot.id
+            logger.debug(
+                "Resolved translation bot %s to peer_id=%s",
+                TRANSLATE_BOT,
+                bot_id,
+            )
+
             if is_voice:
                 temp_message = await client.send_voice_wait(
-                    TRANSLATE_BOT,
+                    bot_id,
                     media.file_id,
-                    TRANSLATE_BOT,
+                    bot_id,
                     True,
                 )
             else:
                 temp_message = await client.send_videonote_wait(
-                    TRANSLATE_BOT,
+                    bot_id,
                     media.file_id,
-                    TRANSLATE_BOT,
+                    bot_id,
                     True,
                 )
+
+            if not temp_message:
+                logger.warning(
+                    "Translation bot did not respond: chat_id=%s message_id=%s",
+                    message.chat.id,
+                    message.id,
+                )
+                return
 
             if temp_message and temp_message.chat and temp_message.chat.id:
                 wait_message = await wait_message_edited(
@@ -124,24 +166,37 @@ async def _send_translation(
                 return
 
             text = _format_translation(wait_message.text, title=title)
+            logger.info(
+                "Translation completed: chat_id=%s message_id=%s",
+                message.chat.id,
+                message.id,
+            )
             if edit_caption:
                 await message.edit_caption(text, parse_mode=ParseMode.MARKDOWN)
             else:
                 await message.reply(text, parse_mode=ParseMode.MARKDOWN)
     except PeerIdInvalid:
+        logger.exception("Translation bot peer is unavailable")
         error = "Не удалось сделать перевод. Отправьте любое сообщение @smartspeech_sber_bot"
         if edit_caption:
             await message.edit_caption(error, parse_mode=ParseMode.MARKDOWN)
         else:
             await message.reply(error, parse_mode=ParseMode.MARKDOWN)
         return
+    except RPCError:
+        logger.exception(
+            "Telegram API error during translation: chat_id=%s message_id=%s",
+            message.chat.id if message.chat else None,
+            message.id,
+        )
+        raise
 
     finally:
         if temp_message:
             try:
                 await temp_message.delete()
             except RPCError:
-                pass
+                logger.exception("Could not delete temporary translation message")
 
 
 async def _autotranslate_handler(client: Client, message: Message) -> None:
@@ -178,6 +233,7 @@ async def _autotranslate_toggle_handler(
 
     previous = AUTOTRANSLATE
     AUTOTRANSLATE = not AUTOTRANSLATE
+    logger.info("Automatic translation enabled=%s", AUTOTRANSLATE)
 
     start = "✅" if previous else "❌"
     end = "✅" if AUTOTRANSLATE else "❌"
@@ -239,10 +295,7 @@ command_handler = MessageHandler(
     command.filter & filters.me,
 )
 
-edit_handler = EditedMessageHandler(
-    _edit_handler,
-    filters.chat(TRANSLATE_BOT),
-)
+edit_handler = EditedMessageHandler(_edit_handler)
 
 command_at_handler = MessageHandler(
     _autotranslate_toggle_handler,
