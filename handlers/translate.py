@@ -23,12 +23,14 @@ def _format_translation(text: str, *, title: bool = False) -> str:
     prefix = "**Автоперевод:\n" if title else ""
     return f"{prefix}> {text}"
 
+
 async def mark_media_read(client: Client, message: Message) -> None:
     await client.invoke(
         raw.functions.messages.ReadMessageContents(
             id=[message.id],
         )
     )
+
 
 async def wait_message_edited(
     chat_id: int,
