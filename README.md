@@ -27,11 +27,11 @@
 В `handlers/translate.py`:
 
 ```python
-TRANSLATE_BOT = 5244379085
+TRANSLATE_BOT = "@smartspeech_sber_bot"
 AUTOTRANSLATE = True
 ```
 
-- `TRANSLATE_BOT` — ID бота-переводчика.
+- `TRANSLATE_BOT` — username бота-переводчика.
 - `AUTOTRANSLATE` — состояние автоматической расшифровки по умолчанию.
 
 ## Build
