@@ -3,6 +3,7 @@ import asyncio
 from fearModule import ClientType, Command, Module
 from pyrogram import Client, filters, raw
 from pyrogram.enums import ParseMode
+from pyrogram.errors import PeerIdInvalid
 from pyrogram.handlers import EditedMessageHandler, MessageHandler
 from pyrogram.types import Message
 
@@ -65,20 +66,28 @@ async def _send_translation(
     if (not media) or (not message.chat) or (not message.chat.id):
         return
 
-    if is_voice:
-        wait_message = await client.send_voice_wait(
-            TRANSLATE_BOT,
-            media.file_id,
-            TRANSLATE_BOT,
-            True,
-        )
-    else:
-        wait_message = await client.send_videonote_wait(
-            TRANSLATE_BOT,
-            media.file_id,
-            TRANSLATE_BOT,
-            True,
-        )
+    try:
+        if is_voice:
+            wait_message = await client.send_voice_wait(
+                TRANSLATE_BOT,
+                media.file_id,
+                TRANSLATE_BOT,
+                True,
+            )
+        else:
+            wait_message = await client.send_videonote_wait(
+                TRANSLATE_BOT,
+                media.file_id,
+                TRANSLATE_BOT,
+                True,
+            )
+    except PeerIdInvalid:
+        error = "Не удалось сделать перевод. Отправьте любое сообщение @smartspeech_sber_bot"
+        if edit_caption:
+            await message.edit_caption(error, parse_mode=ParseMode.MARKDOWN)
+        else:
+            await message.reply(error, parse_mode=ParseMode.MARKDOWN)
+        return
 
     wait_message = await wait_message_edited(
         message.chat.id,
@@ -87,6 +96,14 @@ async def _send_translation(
     )
 
     if not wait_message or not wait_message.text:
+        return
+
+    if "Наблюдаем повышенную активность пользователей." in wait_message.text:
+        error = "Не удалось сделать перевод. Бот загружен."
+        if edit_caption:
+            await message.edit_caption(error, parse_mode=ParseMode.MARKDOWN)
+        else:
+            await message.reply(error, parse_mode=ParseMode.MARKDOWN)
         return
 
     text = _format_translation(wait_message.text, title=title)
