@@ -8,7 +8,7 @@ from pyrogram.errors.rpc_error import RPCError
 from pyrogram.handlers import EditedMessageHandler, MessageHandler
 from pyrogram.types import Message
 
-TRANSLATE_BOT = 5244379085
+TRANSLATE_BOT = "@smartspeech_sber_bot"
 AUTOTRANSLATE: bool = True
 OVERSIZED_AUDIO_ERROR = (
     "Слишком большое аудио: Сейчас мы поддерживаем только 9MB. "
