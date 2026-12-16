@@ -4,13 +4,19 @@ from fearModule import ClientType, Command, Module
 from pyrogram import Client, filters, raw
 from pyrogram.enums import ParseMode
 from pyrogram.errors import PeerIdInvalid
+from pyrogram.errors.rpc_error import RPCError
 from pyrogram.handlers import EditedMessageHandler, MessageHandler
 from pyrogram.types import Message
 
 TRANSLATE_BOT = 5244379085
 AUTOTRANSLATE: bool = True
+OVERSIZED_AUDIO_ERROR = (
+    "Слишком большое аудио: Сейчас мы поддерживаем только 9MB. "
+    "Мы скоро увеличим этот лимит."
+)
 
-EDIT_WAIT_LIST: dict[int, asyncio.Event] = {}
+EDIT_WAIT_LIST: dict[tuple[int, int], asyncio.Event] = {}
+TRANSLATION_LOCK = asyncio.Lock()
 
 
 def _format_translation(text: str, *, title: bool = False) -> str:
@@ -34,7 +40,12 @@ async def wait_message_edited(
         return None
 
     event = asyncio.Event()
-    EDIT_WAIT_LIST[message.id] = event
+    if not message.chat or not message.chat.id:
+        return None
+
+    chat_id = message.chat.id
+    key = (chat_id, message.id)
+    EDIT_WAIT_LIST[key] = event
 
     try:
         await asyncio.wait_for(event.wait(), timeout=timeout)
@@ -42,11 +53,11 @@ async def wait_message_edited(
     except TimeoutError:
         return None
     finally:
-        EDIT_WAIT_LIST.pop(message.id, None)
+        EDIT_WAIT_LIST.pop(key, None)
 
 
 async def _edit_handler(client: Client, message: Message) -> None:
-    event = EDIT_WAIT_LIST.get(message.id)
+    event = EDIT_WAIT_LIST.get((message.chat.id, message.id)) if message.chat else None
 
     if event:
         event.set()
@@ -66,21 +77,55 @@ async def _send_translation(
     if (not media) or (not message.chat) or (not message.chat.id):
         return
 
+    temp_message: Message | None = None
+    wait_message: Message | None = None
     try:
-        if is_voice:
-            wait_message = await client.send_voice_wait(
-                TRANSLATE_BOT,
-                media.file_id,
-                TRANSLATE_BOT,
-                True,
-            )
-        else:
-            wait_message = await client.send_videonote_wait(
-                TRANSLATE_BOT,
-                media.file_id,
-                TRANSLATE_BOT,
-                True,
-            )
+        async with TRANSLATION_LOCK:
+            if is_voice:
+                temp_message = await client.send_voice_wait(
+                    TRANSLATE_BOT,
+                    media.file_id,
+                    TRANSLATE_BOT,
+                    True,
+                )
+            else:
+                temp_message = await client.send_videonote_wait(
+                    TRANSLATE_BOT,
+                    media.file_id,
+                    TRANSLATE_BOT,
+                    True,
+                )
+
+            if temp_message and temp_message.chat and temp_message.chat.id:
+                wait_message = await wait_message_edited(
+                    temp_message.chat.id if temp_message.chat else TRANSLATE_BOT,
+                    temp_message,
+                    client,
+                )
+
+            if not wait_message or not wait_message.text:
+                return
+
+            if (
+                OVERSIZED_AUDIO_ERROR in wait_message.text
+                or "Наблюдаем повышенную активность пользователей." in wait_message.text
+            ):
+                error = (
+                    "Аудио слишком большое. Сейчас поддерживаются файлы до 9 МБ."
+                    if OVERSIZED_AUDIO_ERROR in wait_message.text
+                    else "Не удалось сделать перевод. Бот загружен."
+                )
+                if edit_caption:
+                    await message.edit_caption(error, parse_mode=ParseMode.MARKDOWN)
+                else:
+                    await message.reply(error, parse_mode=ParseMode.MARKDOWN)
+                return
+
+            text = _format_translation(wait_message.text, title=title)
+            if edit_caption:
+                await message.edit_caption(text, parse_mode=ParseMode.MARKDOWN)
+            else:
+                await message.reply(text, parse_mode=ParseMode.MARKDOWN)
     except PeerIdInvalid:
         error = "Не удалось сделать перевод. Отправьте любое сообщение @smartspeech_sber_bot"
         if edit_caption:
@@ -89,32 +134,12 @@ async def _send_translation(
             await message.reply(error, parse_mode=ParseMode.MARKDOWN)
         return
 
-    wait_message = await wait_message_edited(
-        message.chat.id,
-        wait_message,
-        client,
-    )
-
-    if not wait_message or not wait_message.text:
-        return
-
-    if "Наблюдаем повышенную активность пользователей." in wait_message.text:
-        error = "Не удалось сделать перевод. Бот загружен."
-        if edit_caption:
-            await message.edit_caption(error, parse_mode=ParseMode.MARKDOWN)
-        else:
-            await message.reply(error, parse_mode=ParseMode.MARKDOWN)
-        return
-
-    text = _format_translation(wait_message.text, title=title)
-
-    try:
-        if edit_caption:
-            await message.edit_caption(text, parse_mode=ParseMode.MARKDOWN)
-        else:
-            await message.reply(text, parse_mode=ParseMode.MARKDOWN)
     finally:
-        await wait_message.delete()
+        if temp_message:
+            try:
+                await temp_message.delete()
+            except RPCError:
+                pass
 
 
 async def _autotranslate_handler(client: Client, message: Message) -> None:
