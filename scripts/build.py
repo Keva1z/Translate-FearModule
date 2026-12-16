@@ -17,9 +17,7 @@ MANIFEST_NAME = "fear-module.json"
 REQUIRED_FILES = ("fear-module.json", "pyproject.toml", "uv.lock")
 
 MODULE_ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-VERSION_PATTERN = re.compile(
-    r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$"
-)
+VERSION_PATTERN = re.compile(r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$")
 ENTRYPOINT_PATTERN = re.compile(r"^[a-zA-Z0-9_./-]+\.py$")
 
 EXCLUDED_DIRS = {
@@ -38,6 +36,7 @@ EXCLUDED_DIRS = {
     "build",
     "dist",
     "wheels",
+    "scripts",
 }
 EXCLUDED_FILES = {
     ".coverage",
@@ -88,9 +87,7 @@ def load_manifest() -> dict[str, object]:
     )
     missing = [field for field in required_fields if not manifest.get(field)]
     if missing:
-        raise ValueError(
-            f"Missing required manifest fields: {', '.join(missing)}"
-        )
+        raise ValueError(f"Missing required manifest fields: {', '.join(missing)}")
 
     module_id = manifest["id"]
     version = manifest["version"]
@@ -102,10 +99,7 @@ def load_manifest() -> dict[str, object]:
     if not isinstance(version, str) or not VERSION_PATTERN.fullmatch(version):
         raise ValueError("Manifest field 'version' must use MAJOR.MINOR.PATCH")
 
-    if (
-        not isinstance(entrypoint, str)
-        or not ENTRYPOINT_PATTERN.fullmatch(entrypoint)
-    ):
+    if not isinstance(entrypoint, str) or not ENTRYPOINT_PATTERN.fullmatch(entrypoint):
         raise ValueError("Manifest field 'entrypoint' must be a relative Python path")
 
     entrypoint_path = PurePosixPath(entrypoint)
@@ -126,9 +120,7 @@ def load_manifest() -> dict[str, object]:
 def validate_dependencies() -> None:
     uv = shutil.which("uv")
     if uv is None:
-        raise RuntimeError(
-            "uv was not found. Install uv before building the module."
-        )
+        raise RuntimeError("uv was not found. Install uv before building the module.")
 
     print("Checking uv.lock...")
     lock_result = subprocess.run(
