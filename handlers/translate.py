@@ -92,6 +92,7 @@ async def _send_translation(
     is_voice: bool,
     edit_caption: bool = False,
     title: bool = False,
+    command_message: Message | None = None,
 ) -> None:
     client = Module.castUser(client)
     media = message.voice if is_voice else message.video_note
@@ -174,7 +175,9 @@ async def _send_translation(
                     if OVERSIZED_AUDIO_ERROR in wait_message.text
                     else "Не удалось сделать перевод. Бот загружен."
                 )
-                if edit_caption:
+                if command_message:
+                    await command_message.edit(error, parse_mode=ParseMode.MARKDOWN)
+                elif edit_caption:
                     await message.edit_caption(error, parse_mode=ParseMode.MARKDOWN)
                 else:
                     await message.reply(error, parse_mode=ParseMode.MARKDOWN)
@@ -186,14 +189,18 @@ async def _send_translation(
                 message.chat.id,
                 message.id,
             )
-            if edit_caption:
+            if command_message:
+                await command_message.edit(text, parse_mode=ParseMode.MARKDOWN)
+            elif edit_caption:
                 await message.edit_caption(text, parse_mode=ParseMode.MARKDOWN)
             else:
                 await message.reply(text, parse_mode=ParseMode.MARKDOWN)
     except PeerIdInvalid:
         logger.exception("Translation bot peer is unavailable")
         error = "Не удалось сделать перевод. Отправьте любое сообщение @smartspeech_sber_bot"
-        if edit_caption:
+        if command_message:
+            await command_message.edit(error, parse_mode=ParseMode.MARKDOWN)
+        elif edit_caption:
             await message.edit_caption(error, parse_mode=ParseMode.MARKDOWN)
         else:
             await message.reply(error, parse_mode=ParseMode.MARKDOWN)
@@ -271,22 +278,20 @@ async def translate_handler(client: Client, message: Message) -> None:
         if not reply.from_user:
             return
 
-        await message.delete()
-
         await _send_translation(
             client,
             reply,
             is_voice=True,
             edit_caption=reply.from_user.id == client.me.id,
+            command_message=message,
         )
 
     elif reply.video_note:
-        await message.delete()
-
         await _send_translation(
             client,
             reply,
             is_voice=False,
+            command_message=message,
         )
 
 
