@@ -1,7 +1,7 @@
 {
   "id": "translation",
   "name": "Translation",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "Keva1z",
   "description": "Translates audio/video messages.",
   "entrypoint": "main.py",
