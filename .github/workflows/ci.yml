@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Quality checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Validate lockfile
+        run: uv lock --check
+
+      - name: Check metadata consistency
+        run: |
+          python - <<'PY'
+          import ast
+          import json
+          import tomllib
+          from pathlib import Path
+
+          manifest = json.loads(Path("fear-module.json").read_text(encoding="utf-8"))
+          project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+          module_tree = ast.parse(Path("main.py").read_text(encoding="utf-8"))
+
+          module_versions = [
+              node.value.value
+              for node in ast.walk(module_tree)
+              if isinstance(node, ast.AnnAssign)
+              and isinstance(node.target, ast.Name)
+              and node.target.id == "version"
+              and isinstance(node.value, ast.Constant)
+              and isinstance(node.value.value, str)
+          ]
+
+          if len(module_versions) != 1:
+              raise SystemExit("Expected exactly one string version declaration in main.py")
+
+          versions = {
+              "fear-module.json": manifest.get("version"),
+              "main.py": module_versions[0],
+              "pyproject.toml": project.get("project", {}).get("version"),
+          }
+
+          if None in versions.values() or len(set(versions.values())) != 1:
+              details = "\n".join(f"  {file}: {version}" for file, version in versions.items())
+              raise SystemExit(f"Version mismatch:\n{details}")
+
+          print(f"All project versions match: {next(iter(versions.values()))}")
+          PY
+
+      - name: Check Python syntax
+        run: python -m compileall -q main.py handlers scripts
+
+      - name: Run Ruff lint
+        run: uvx ruff check .
+
+      - name: Check Ruff formatting
+        run: uvx ruff format --check .
+
+      - name: Build module
+        run: uv run build
