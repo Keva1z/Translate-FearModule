@@ -24,7 +24,7 @@
 
 ## Configuration
 
-В `main.py`:
+В `handlers/translate.py`:
 
 ```python
 TRANSLATE_BOT = 5244379085
@@ -33,6 +33,31 @@ AUTOTRANSLATE = True
 
 - `TRANSLATE_BOT` — ID бота-переводчика.
 - `AUTOTRANSLATE` — состояние автоматической расшифровки по умолчанию.
+
+## Build
+
+Для локальной сборки требуется Python 3.14 и [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync
+uv run build
+```
+
+Архив создаётся в `dist/translation/<version>.zip`. Скрипт проверяет манифест, синхронизацию `uv.lock` и возможность установить production-зависимости в чистое временное окружение. После сборки выводятся количество файлов, размер архива и SHA256.
+
+Можно указать собственный путь:
+
+```bash
+uv run scripts/build.py --output ../translation.zip
+```
+
+## Publishing
+
+Релиз публикуется автоматически после успешного CI на `main`, если версия в `fear-module.json` выше последнего релизного тега. Обычные коммиты без повышения версии релиз не создают.
+
+GitHub Release содержит ZIP-архив и release notes с изменениями, метаданными модуля, SHA256 и списком файлов архива.
+
+Перед публикацией синхронизируйте версии в `fear-module.json`, `main.py` и `pyproject.toml`, затем обновите `uv.lock`.
 
 ## License
 
