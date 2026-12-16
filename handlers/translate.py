@@ -140,12 +140,27 @@ async def _send_translation(
                 )
                 return
 
-            if temp_message and temp_message.chat and temp_message.chat.id:
+            if (
+                temp_message.text
+                and temp_message.text.strip().casefold() == "аудиосообщение принято!"
+            ):
+                logger.debug(
+                    "Translation bot returned a placeholder: chat_id=%s message_id=%s",
+                    temp_message.chat.id if temp_message.chat else None,
+                    temp_message.id,
+                )
                 wait_message = await wait_message_edited(
-                    temp_message.chat.id if temp_message.chat else TRANSLATE_BOT,
+                    temp_message.chat.id if temp_message.chat else bot_id,
                     temp_message,
                     client,
                 )
+            else:
+                logger.debug(
+                    "Translation bot returned an immediate result: chat_id=%s message_id=%s",
+                    temp_message.chat.id if temp_message.chat else None,
+                    temp_message.id,
+                )
+                wait_message = temp_message
 
             if not wait_message or not wait_message.text:
                 return
