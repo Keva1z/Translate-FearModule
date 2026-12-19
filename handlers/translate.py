@@ -114,6 +114,8 @@ async def _send_translation(
                 message.id,
             )
             translation_bot = await client.get_users(TRANSLATE_BOT)
+            if not translation_bot:
+                return
             bot_id = translation_bot.id
             logger.debug(
                 "Resolved translation bot %s to peer_id=%s",
@@ -147,6 +149,8 @@ async def _send_translation(
             if (
                 temp_message.text
                 and temp_message.text.strip().casefold() == "аудиосообщение принято!"
+                and temp_message.chat
+                and temp_message.chat.id
             ):
                 logger.debug(
                     "Translation bot returned a placeholder: chat_id=%s message_id=%s",
