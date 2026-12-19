@@ -1,11 +1,11 @@
 from fearModule import FearClient, Module
 
-from handlers import translate
+from .handlers import translate
 
 
 class Translation(Module):
     name: str = "Translation"
-    version: str = "1.1.2"
+    version: str = "1.1.3"
     author: str = "Keva1z"
 
     def __init__(self, client: FearClient) -> None:

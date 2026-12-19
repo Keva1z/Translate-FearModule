@@ -1,7 +1,7 @@
 import asyncio
 import logging
 
-from fearModule import ClientType, Command, Module
+from fearModule import Command, Module
 from pyrogram import Client, filters, raw
 from pyrogram.enums import ParseMode
 from pyrogram.errors import PeerIdInvalid
@@ -20,6 +20,9 @@ OVERSIZED_AUDIO_ERROR = (
 
 EDIT_WAIT_LIST: dict[tuple[int, int], asyncio.Event] = {}
 TRANSLATION_LOCK = asyncio.Lock()
+
+command = Command.user("t", "Расшифровать кружок/голосовое")
+command_at = Command.user("at", "Вкл/Выкл автоперевод голосовых")
 
 
 def _format_translation(text: str, *, title: bool = False) -> str:
@@ -247,6 +250,7 @@ async def _autotranslate_handler(client: Client, message: Message) -> None:
         )
 
 
+@command_at.on_message(me_only=True)
 async def _autotranslate_toggle_handler(
     client: Client,
     message: Message,
@@ -263,6 +267,7 @@ async def _autotranslate_toggle_handler(
     await message.edit(f"Переключен автоперевод: {start} -> {end}")
 
 
+@command.on_message(me_only=True)
 async def translate_handler(client: Client, message: Message) -> None:
     client = Module.castUser(client)
 
@@ -295,41 +300,13 @@ async def translate_handler(client: Client, message: Message) -> None:
         )
 
 
-command = Command(
-    "t",
-    ".",
-    "Расшифровать кружок/голосовое",
-    ClientType.USER,
-)
-
-command_at = Command(
-    "at",
-    ".",
-    "Вкл/Выкл автоперевод голосовых",
-    ClientType.USER,
-)
-
-
-command_handler = MessageHandler(
-    translate_handler,
-    command.filter & filters.me,
-)
-
 edit_handler = EditedMessageHandler(_edit_handler)
-
-command_at_handler = MessageHandler(
-    _autotranslate_toggle_handler,
-    command_at.filter & filters.me,
-)
 
 autotranslate_handler = MessageHandler(
     _autotranslate_handler,
     (filters.voice | filters.video_note) & filters.me,
 )
 
-
-command.add_handler(command_handler)
+# These are uncommanded updates; the SDK message decorator adds a command filter.
 command.add_handler(edit_handler)
-
-command_at.add_handler(command_at_handler)
 command_at.add_handler(autotranslate_handler)
